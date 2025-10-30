@@ -1,0 +1,103 @@
+
+# --- 基本設定 ---
+data_dir: data_set
+learning_rate: 0.0001
+epochs: 100 
+batch_size: 1 
+use_scheduler: True
+experiment_name: "A2P_LM42Re3" # TensorBoardの実験名
+enable_early_stopping: True  
+early_stopping_patience: 10  
+
+# --- パス設定 ---
+trainlist: data_split/trainlist03.txt
+devlist: data_split/devlist03.txt
+testlist: data_split/testlist03.txt
+scaler_dir: 'dump/scaler'
+train_output_dir: dump/
+dev_output_dir: dump/
+test_output_dir: dump/
+plot_output_dir: results/loss_plot/
+best_model_dir: train_checkpoint/        
+best_model_txt: best_model.txt            
+checkpoint: checkpoint.pth
+
+# ===================================================================
+# --- データ選択設定 ---
+# ===================================================================
+data_selection:
+  # ★★★ 修正点: 音響情報の正規化フラグを追加 ★★★
+  use_normalized_articulation: True # True: 調音特徴量に正規化データ (dump/norm/) を使用
+  use_normalized_audio: False       # True: 音響特徴量（Melなど）に正規化データ (dump/norm/) を使用
+  
+# ===================================================================
+# --- モデルのハイパーパラメータ ---MultiTaskBiLstmCTC
+# ===================================================================
+model_params:
+  model_type: "MultiTaskBiLstmCTC" # ★★★ 新しいモデルタイプ ★★★
+  
+  articulatory_dim: 54     
+  num_phonemes:  50        
+  blank_token_id: 0        
+  pad_token_id: 1          
+  
+  bilstm_hidden_dim: 1024   
+  bilstm_num_layers: 3     
+  
+  # --- 特徴量エンジニアリングとマルチタスク設定 ---
+  use_context_window: True        # ★★★ コンテキストウィンドウ有効化 ★★★
+  context_frames_k: 18            # ★★★ 前後 K フレーム (2K+1 フレームで約150ms) ★★★(次元は54×(2K+1))
+  
+  use_projection_layer: False      # ★★★ 次元削減 (Projection Layer) 有効化 ★★★
+  projection_dim: 512             # ★★★ 削減後の次元数 ★★★
+  
+  use_ce_aux_loss: True           # ★★★ ハードアライメント分類補助タスク有効化 ★★★
+  ce_loss_weight_gamma: 0       # ★★★ CE損失の重み γ ★★★
+
+  lstm_dropout_rate: 0.4         # BiLSTMの層間に適用するDropout率 (bilstm_num_layers > 1 の場合)
+  classifier_dropout_rate: 0.5    # BiLSTMの出力後に適用するDropout率
+
+# ===================================================================
+# --- モデルのハイパーパラメータ ---TransformerCTC
+# ===================================================================
+# model_params:
+#   # --- モデル選択 ---
+#   model_type: "TransformerCTC" 
+  
+#   # --- 基本的な次元設定 ---
+#   articulatory_dim: 54     
+#   num_phonemes: 50         
+#   blank_token_id: 0        
+#   pad_token_id: 1          
+  
+  # # --- Transformer Encoder のパラメータ ---
+  # encoder_dim: 1998              # Transformerモデルの基本次元 (d_model)
+  # num_encoder_layers: 2         # Transformerエンコーダ層の数
+  # num_attention_heads: 6        # マルチヘッドアテンションのヘッド数 (encoder_dimを割り切れる必要あり)
+  # feedforward_dim: 1024         # Transformer内のFFNの中間層の次元
+  # transformer_dropout_rate: 0.1 # Transformer内の各サブレイヤーに適用されるDropout率
+
+  # # --- 特徴量エンジニアリングとマルチタスク設定 (共通) ---
+  # use_context_window: True        # コンテキストウィンドウを有効化
+  # context_frames_k: 18           # 前後 25 フレーム (合計 51 フレーム) を結合
+  
+  # # ★ Transformerでは、入力次元をモデル次元(encoder_dim)に合わせるため、Trueを強く推奨
+  # use_projection_layer: False      
+  
+  # # ★ encoder_dim と同じ値に設定してください
+  # projection_dim: 1998             
+  
+  # use_ce_aux_loss: True           # 補助的なCE損失を有効化
+  # ce_loss_weight_gamma: 0       # CE損失の重み
+
+# ===================================================================
+# --- 言語モデル設定 (LM for pyctcdecode) ---
+# ===================================================================
+lm_decoding_params:
+  enable_lm_decoding: False        # LMデコーディングを有効にするか (True/False)
+  # NOTE: 以下のファイルは事前に作成し、lm_data/ ディレクトリに配置する必要があります
+  lm_dir: 'lm_data/'               # .arpaファイルや辞書を配置するディレクトリ
+  arpa_file: ATR503_onso_model03.arpa'  # ARPAファイルのファイル名 (lm_dirからの相対パス)
+  dictionary_file: 'ATR503_julius_dictionary.txt' # 辞書ファイルのファイル名 (lm_dirからの相対パス)
+  lm_weight: 0.5                   # デコーディング時の言語モデルの重み (alpha)
+  word_insertion_score: 0.0        # 単語挿入ペナルティ (beta)
